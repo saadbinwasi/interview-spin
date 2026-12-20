@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 week plan</title>
+<style>
+  :root { --ink:#141c3a; --blue:#2440e8; --paper:#eef2ff; --line:#dbe2fb; --sticky:#fbe375; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink);
+    background: repeating-linear-gradient(var(--paper) 0 42px, var(--line) 42px 43px); min-height:100vh; }
+  nav { display:flex; gap:10px; justify-content:center; padding:18px 12px 0; }
+  nav a { padding:8px 20px; border:2px solid var(--ink); border-radius:999px; color:var(--ink); text-decoration:none; font-weight:600; background:#fff; }
+  nav a.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  main { max-width:820px; margin:0 auto; padding:24px 16px 80px; }
+  h1 { font-size:clamp(2.2rem,6vw,3.6rem); letter-spacing:-.04em; margin:12px 0 6px; text-align:center; }
+  .sub { text-align:center; margin:0 0 24px; }
+  .now { background:var(--sticky); padding:18px 22px; transform:rotate(-1deg); box-shadow:6px 6px 0 #d3d8ee; margin-bottom:28px; }
+  .now h2 { margin:0 0 6px; font-size:1.1rem; }
+  .now p { margin:0; font-size:1.25rem; font-weight:600; white-space:pre-wrap; }
+  .start { text-align:center; margin-bottom:20px; font-size:.95rem; }
+  .start input { font:inherit; padding:4px 8px; border:2px solid var(--ink); border-radius:8px; background:#fff; }
+  .week { background:#fff; border:2px solid var(--ink); border-radius:14px; padding:16px 18px; margin-bottom:18px; }
+  .week.current { border-color:var(--blue); box-shadow:0 0 0 4px #c9d2fb; }
+  .week h3 { margin:0 0 8px; font-size:1.15rem; }
+  textarea { width:100%; font:inherit; padding:8px 10px; border:2px solid var(--line); border-radius:8px; resize:vertical; min-height:64px; color:var(--ink); }
+  textarea:focus { outline:3px solid #9fb0fa; border-color:var(--blue); }
+  .row { margin-top:12px; }
+  .row b { display:block; font-size:.9rem; margin-bottom:6px; }
+  .days { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; text-align:center; }
+  .days label { font-size:.8rem; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0; border-radius:8px; cursor:pointer; }
+  .days label.today { background:#e3e8ff; font-weight:700; }
+  .days input { width:22px; height:22px; accent-color:var(--blue); cursor:pointer; }
+  .count { font-size:.85rem; margin-left:6px; font-weight:500; }
+  button { font:inherit; font-weight:600; padding:6px 14px; border:2px solid var(--ink); border-radius:999px; background:#fff; cursor:pointer; }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline:3px solid #9fb0fa; outline-offset:2px; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="index.html">Spin</a>
+  <a href="planner.html" class="on">Planner</a>
+</nav>
+<main>
+  <h1>4 week plan</h1>
+  <p class="sub">Har hafte ek cheez par kaam karo, roz tick karo.</p>
+
+  <section class="now" id="now"></section>
+
+  <div class="start">
+    Plan start date (Monday): <input type="date" id="startDate">
+    <button id="reset" type="button">Reset all</button>
+  </div>
+
+  <div id="weeks"></div>
+</main>
+
+<script>
+const DAYS = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+const KEY = "four-week-plan-v1";
+const DEFAULT_FOCUS = [
+  "Awaz buland aur saaf rakho.\nSentence ke end par awaz low na ho.\nAwaz thori loud karo.",
+  "", "", ""
+];
+
+let state = load();
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.weeks) return s;
+  } catch (e) {}
+  return fresh();
+}
+function fresh() {
+  return {
+    start: mondayOf(new Date()),
+    weeks: [0,1,2,3].map(i => ({ focus: DEFAULT_FOCUS[i], main: Array(7).fill(false), drill: Array(7).fill(false) }))
+  };
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+function mondayOf(d) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+  return iso(x);
+}
+function iso(d) {
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function dayOffset() {
+  const [y,m,d] = state.start.split("-").map(Number);
+  const s = new Date(y, m-1, d), t = new Date();
+  const t0 = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((t0 - s) / 86400000);
+}
+function currentWeek() {
+  const off = dayOffset();
+  return off < 0 ? -1 : Math.floor(off / 7);
+}
+
+function render() {
+  document.getElementById("startDate").value = state.start;
+  const cw = currentWeek();
+  const off = dayOffset();
+  const todayIdx = off >= 0 && off < 28 ? off % 7 : -1;
+
+  const now = document.getElementById("now");
+  if (cw >= 0 && cw < 4) {
+    const f = state.weeks[cw].focus.trim() || "Is hafte ka focus neeche likho.";
+    now.innerHTML = "<p></p>";
+    now.querySelector("p").textContent = f;
+  } else if (cw < 0) {
+    now.innerHTML = "<h2>Plan abhi shuru nahi hua</h2><p>Start date se Week 1 shuru hoga.</p>";
+  } else {
+    now.innerHTML = "<h2>4 hafte poore</h2><p>Naya plan shuru karne ke liye start date badlo.</p>";
+  }
+
+  const wrap = document.getElementById("weeks");
+  wrap.innerHTML = "";
+  state.weeks.forEach((w, i) => {
+    const el = document.createElement("section");
+    el.className = "week" + (i === cw ? " current" : "");
+    el.innerHTML = "<h3>Week " + (i+1) + " : the 1 thing you are working on</h3>";
+
+    const ta = document.createElement("textarea");
+    ta.value = w.focus;
+    ta.setAttribute("aria-label", "Week " + (i+1) + " focus");
+    ta.addEventListener("input", () => { w.focus = ta.value; save(); });
+    ta.addEventListener("change", render);
+    el.appendChild(ta);
+
+    el.appendChild(dayRow(w, "main", "Daily practice (video, mute/audio check)", i, cw, todayIdx));
+    el.appendChild(dayRow(w, "drill", "Say it in one minute (10 min prep + 1 min bolna)", i, cw, todayIdx));
+    wrap.appendChild(el);
+  });
+}
+
+function dayRow(w, field, title, wi, cw, todayIdx) {
+  const row = document.createElement("div");
+  row.className = "row";
+  const done = w[field].filter(Boolean).length;
+  row.innerHTML = "<b>" + title + "<span class='count'>" + done + "/7</span></b>";
+  const grid = document.createElement("div");
+  grid.className = "days";
+  DAYS.forEach((d, di) => {
+    const lab = document.createElement("label");
+    if (wi === cw && di === todayIdx) lab.className = "today";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = w[field][di];
+    cb.addEventListener("change", () => { w[field][di] = cb.checked; save(); render(); });
+    lab.append(d, cb);
+    grid.appendChild(lab);
+  });
+  row.appendChild(grid);
+  return row;
+}
+
+document.getElementById("startDate").addEventListener("change", e => {
+  if (e.target.value) { state.start = e.target.value; save(); render(); }
+});
+document.getElementById("reset").addEventListener("click", () => {
+  if (confirm("Saare ticks aur notes delete ho jayenge. Pakka?")) { state = fresh(); save(); render(); }
+});
+render();
+</script>
+</body>
+</html>

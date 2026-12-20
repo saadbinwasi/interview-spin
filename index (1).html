@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Say it in one minute</title>
+<style>
+:root{--ink:#15213b;--bg:#eef3ff;--blue:#2447f5;--note:#ffe45c;box-sizing:border-box}
+*{box-sizing:inherit}
+body{margin:0;font-family:system-ui,sans-serif;color:var(--ink);background:var(--bg) linear-gradient(#d8e2fb 1px,transparent 1px) 0 0/100% 32px}
+main{max-width:920px;margin:auto;padding:32px 16px;text-align:center}
+h1{font-size:clamp(2.4rem,8vw,4.8rem);letter-spacing:-.04em;margin:0 0 8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:600 1rem system-ui;padding:12px 20px;border-radius:99px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:4px solid var(--blue)}
+button.on,.main{background:var(--blue);border-color:var(--blue);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px;margin-top:28px;align-items:start}
+#topic{font-size:2rem;min-height:4.8em;display:flex;align-items:center;justify-content:center;margin:0}
+.note{background:var(--note);padding:24px 16px;transform:rotate(1deg);box-shadow:6px 8px 0 #15213b22}
+#time{font-size:5.5rem;font-weight:800;font-variant-numeric:tabular-nums}
+.nav{margin-bottom:12px}.nav a{font:600 1rem system-ui;padding:8px 20px;border-radius:99px;border:2px solid var(--ink);background:#fff;color:var(--ink);text-decoration:none}.nav a.on{background:var(--blue);border-color:var(--blue);color:#fff}.nav a:focus-visible{outline:4px solid var(--blue)}
+</style></head><body><main>
+<nav class="row nav"><a class="on" href="index.html">Spin</a><a href="planner.html">Planner</a></nav>
+<h1>Say it in one minute</h1>
+<p>Spin, prepare for 10 minutes, then answer out loud for 1 minute.</p>
+<div class="row" id="filters"></div>
+<div class="grid">
+<section><p id="topic" aria-live="polite">Press spin to get a question</p>
+<button class="main" id="spin">Spin</button></section>
+<section class="note"><div id="phase">Preparation time</div><div id="time">10:00</div>
+<div class="row"><button id="start">Start</button><button id="skip">Skip to talk</button><button id="reset">Reset</button></div></section>
+</div></main>
+<script>
+const Q={
+Projects:["Walk me through your RAG chatbot at North Atlantic.","How did your RAG pipeline handle PDF, DOCX and HTML documents?","How did the human-AI handoff work over WebSocket?","How did you secure the chatbot backend and handle GDPR?","Explain CareerRise and how its job recommendations work.","What did you build for Shaheen Construction, and what was the hardest part?","Explain SaleRadar to a non-technical person.","How does your AI ClipMaker workflow turn a video into Shorts?","Describe your real estate chatbot and how it books visits.","What did you learn from building a crypto paper-trading bot?"],
+Skills:["When would you choose Next.js over plain React?","What does TypeScript give you over JavaScript?","Why use FastAPI?","What problem does LangChain solve?","Explain RAG in simple words.","What is FAISS and why did you use it?","How does JWT authentication work?","WebSocket vs normal HTTP requests: when and why?","What is Docker and why use it?","Explain your CI/CD setup.","SQL vs MongoDB: how do you choose?","How do you design a database schema for a new feature?"],
+"About you":["Tell me about yourself.","Why should we hire you as a software engineer?","Tell me about a time you owned a feature end to end.","Describe a difficult bug and how you solved it.","How do you learn a new technology quickly?","What do you want to be doing in two years?"]};
+const $=id=>document.getElementById(id);
+let cat="All",left=600,phase="plan",timer=null,end=0,last="",spinning=null;
+["All",...Object.keys(Q)].forEach(c=>{const b=document.createElement("button");b.textContent=c;if(c===cat)b.className="on";
+b.onclick=()=>{cat=c;[...$("filters").children].forEach(x=>x.className=x===b?"on":"")};$("filters").append(b)});
+function show(){const s=Math.ceil(left);$("time").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+$("phase").textContent={plan:"Preparation time",talk:"Speaking time",done:"Time is up"}[phase];$("start").textContent=timer?"Pause":"Start"}
+function stop(){clearInterval(timer);timer=null}
+function run(){stop();end=Date.now()+left*1000;timer=setInterval(()=>{left=Math.max(0,(end-Date.now())/1000);
+if(!left){beep();if(phase==="plan"){phase="talk";left=60;run()}else{phase="done";stop()}}show()},200);show()}
+function set(p){stop();phase=p;left=p==="talk"?60:600;show()}
+let ac;
+function beep(){if(!ac)return;const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=660;o.start();o.stop(ac.currentTime+.4)}
+function unlock(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}}
+$("spin").onclick=()=>{unlock();if(spinning)return;set("plan");
+const list=(cat==="All"?Object.values(Q).flat():Q[cat]).filter(q=>q!==last);let n=0;
+spinning=setInterval(()=>{last=list[Math.random()*list.length|0];$("topic").textContent=last;
+if(++n>14){clearInterval(spinning);spinning=null;run()}},80)};
+$("start").onclick=()=>{unlock();if(spinning)return;if(timer){left=(end-Date.now())/1000;stop();show()}else{if(phase==="done")set("plan");run()}};
+$("skip").onclick=()=>{unlock();if(spinning)return;set("talk");run()};
+$("reset").onclick=()=>{if(!spinning)set("plan")};
+</script></body></html>
